@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JR Operator · Design Workflow v1.0</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Inter:wght@300;400;500;600&display=swap');
+@import url('https://fonts.bunny.net/css?family=cormorant-garamond:400,400i,500,600&display=swap');
+
+:root {
+  --obsidian: #1A1814;
+  --ash: #E8E4DC;
+  --copper: #B87333;
+  --copper-glow: rgba(184,115,51,0.15);
+  --copper-line: rgba(184,115,51,0.3);
+  --deep-green: #2C3E2D;
+  --fog: #C4BDB0;
+  --cream: #F5F0E8;
+  --dark-base: #141210;
+  --dark-lift: #211E1A;
+  --dark-surface: #2A2520;
+  --phase-a: #4A6741;
+  --phase-b: #3D5A8A;
+  --phase-c: #8A4A3D;
+  --post-color: #B87333;
+  --gate-color: rgba(184,115,51,0.08);
+  --mono: 'DM Mono', monospace;
+  --serif: 'Cormorant Garamond', serif;
+  --sans: 'Inter', sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--dark-base);
+  color: var(--ash);
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── GRAIN OVERLAY ── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.4;
+}
+
+.wrap {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 80px 32px 120px;
+  position: relative;
+  z-index: 1;
+}
+
+/* ── MASTHEAD ── */
+.masthead {
+  border-bottom: 1px solid var(--copper-line);
+  padding-bottom: 48px;
+  margin-bottom: 64px;
+}
+
+.masthead-eyebrow {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--copper);
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.masthead-eyebrow::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--copper-line);
+}
+
+.masthead-title {
+  font-family: var(--serif);
+  font-size: clamp(36px, 5vw, 56px);
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -.01em;
+  color: var(--cream);
+  margin-bottom: 16px;
+}
+
+.masthead-sub {
+  font-size: 16px;
+  color: var(--fog);
+  line-height: 1.6;
+  max-width: 560px;
+  margin-bottom: 28px;
+}
+
+.masthead-meta {
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.meta-item {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--fog);
+  letter-spacing: .06em;
+}
+
+.meta-item span {
+  color: var(--copper);
+  margin-right: 6px;
+}
+
+/* ── WHY THIS EXISTS ── */
+.why-block {
+  background: var(--dark-lift);
+  border: 1px solid var(--copper-line);
+  border-radius: 4px;
+  padding: 28px 32px;
+  margin-bottom: 64px;
+  position: relative;
+  overflow: hidden;
+}
+
+.why-block::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--copper);
+}
+
+.why-block-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--copper);
+  margin-bottom: 12px;
+}
+
+.why-block p {
+  font-size: 15px;
+  color: var(--ash);
+  line-height: 1.75;
+  margin-bottom: 12px;
+}
+
+.why-block p:last-child { margin-bottom: 0; }
+
+.why-block strong {
+  color: var(--cream);
+  font-weight: 600;
+}
+
+/* ── OVERVIEW DIAGRAM ── */
+.overview {
+  margin-bottom: 80px;
+}
+
+.section-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--copper);
+  margin-bottom: 24px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.section-label::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: rgba(184,115,51,0.2);
+}
+
+.overview-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 2px;
+  margin-bottom: 32px;
+}
+
+.phase-col {
+  background: var(--dark-lift);
+  border: 1px solid rgba(232,228,220,0.06);
+  padding: 20px;
+}
+
+.phase-col:first-child { border-radius: 4px 0 0 4px; }
+.phase-col:last-child { border-radius: 0 4px 4px 0; }
+
+.phase-header {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  margin-bottom: 16px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(232,228,220,0.08);
+}
+
+.phase-a .phase-header { color: #7AB87A; }
+.phase-b .phase-header { color: #7A9AB8; }
+.phase-c .phase-header { color: #B87A7A; }
+
+.step-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.step-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--fog);
+  line-height: 1.4;
+}
+
+.step-num {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: rgba(184,115,51,0.6);
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.post-gate {
+  background: rgba(184,115,51,0.08);
+  border: 1px solid rgba(184,115,51,0.2);
+  border-radius: 3px;
+  padding: 8px 10px;
+  margin: 6px 0 2px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.post-gate-icon {
+  font-size: 11px;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.post-gate-text {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--copper);
+  line-height: 1.5;
+}
+
+/* ── PHASE SECTIONS ── */
+.phase-section {
+  margin-bottom: 80px;
+}
+
+.phase-title {
+  font-family: var(--serif);
+  font-size: 32px;
+  font-weight: 500;
+  color: var(--cream);
+  margin-bottom: 6px;
+  letter-spacing: -.01em;
+}
+
+.phase-subtitle {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--fog);
+  letter-spacing: .06em;
+  margin-bottom: 32px;
+}
+
+.step-card {
+  border: 1px solid rgba(232,228,220,0.07);
+  border-radius: 4px;
+  background: var(--dark-lift);
+  margin-bottom: 16px;
+  overflow: hidden;
+}
+
+.step-card-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 20px;
+  border-bottom: 1px solid rgba(232,228,220,0.06);
+}
+
+.step-badge {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--copper);
+  background: rgba(184,115,51,0.1);
+  border: 1px solid rgba(184,115,51,0.2);
+  padding: 3px 8px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.step-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--cream);
+  letter-spacing: .01em;
+}
+
+.step-body {
+  padding: 16px 20px;
+}
+
+.step-body p {
+  font-size: 13px;
+  color: var(--fog);
+  line-height: 1.7;
+  margin-bottom: 12px;
+}
+
+.step-body p:last-child { margin-bottom: 0; }
+
+.step-body strong { color: var(--ash); font-weight: 500; }
+
+.step-body em {
+  font-style: normal;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--copper);
+  background: rgba(184,115,51,0.08);
+  padding: 1px 6px;
+  border-radius: 2px;
+}
+
+.output-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 12px 0;
+}
+
+.output-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--fog);
+}
+
+.output-item::before {
+  content: '→';
+  color: var(--copper);
+  font-family: var(--mono);
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+/* ── POST GATE CARD ── */
+.post-gate-card {
+  border: 1px solid rgba(184,115,51,0.3);
+  border-radius: 4px;
+  background: rgba(184,115,51,0.05);
+  margin-bottom: 16px;
+  overflow: hidden;
+}
+
+.post-gate-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 20px;
+  border-bottom: 1px solid rgba(184,115,51,0.15);
+  background: rgba(184,115,51,0.06);
+}
+
+.post-badge {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--obsidian);
+  background: var(--copper);
+  padding: 3px 8px;
+  border-radius: 2px;
+  font-weight: 500;
+  flex-shrink: 0;
+}
+
+.post-gate-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--copper);
+}
+
+.post-gate-body {
+  padding: 14px 20px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.post-detail-label {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: rgba(184,115,51,0.7);
+  margin-bottom: 6px;
+}
+
+.post-detail-value {
+  font-size: 12px;
+  color: var(--ash);
+  line-height: 1.6;
+}
+
+.channel-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.channel-pill {
+  font-family: var(--mono);
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 2px;
+  border: 1px solid;
+}
+
+.pill-contra { color: #7AB87A; border-color: rgba(122,184,122,0.3); background: rgba(122,184,122,0.06); }
+.pill-threads { color: var(--ash); border-color: rgba(232,228,220,0.2); background: rgba(232,228,220,0.04); }
+.pill-linkedin { color: #7A9AB8; border-color: rgba(122,154,184,0.3); background: rgba(122,154,184,0.06); }
+.pill-instagram { color: #B87AB8; border-color: rgba(184,122,184,0.3); background: rgba(184,122,184,0.06); }
+.pill-all { color: var(--copper); border-color: var(--copper-line); background: var(--copper-glow); }
+
+/* ── PHASE GATE ── */
+.phase-gate-block {
+  border: 1px solid rgba(232,228,220,0.12);
+  border-radius: 4px;
+  background: var(--dark-surface);
+  padding: 20px 24px;
+  margin: 24px 0 32px;
+}
+
+.phase-gate-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--ash);
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.phase-gate-label::before {
+  content: '🚪';
+  font-size: 12px;
+}
+
+.gate-questions {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gate-q {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--fog);
+}
+
+.gate-q::before {
+  content: '□';
+  font-family: var(--mono);
+  color: var(--copper);
+  flex-shrink: 0;
+}
+
+.gate-fail {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(232,228,220,0.06);
+  font-family: var(--mono);
+  font-size: 11px;
+  color: rgba(184,115,51,0.8);
+}
+
+/* ── FAILURE MODES ── */
+.failure-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 80px;
+}
+
+.failure-card {
+  background: var(--dark-lift);
+  border: 1px solid rgba(232,228,220,0.07);
+  border-radius: 4px;
+  padding: 18px;
+}
+
+.failure-num {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: rgba(184,115,51,0.5);
+  margin-bottom: 6px;
+}
+
+.failure-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--cream);
+  margin-bottom: 10px;
+}
+
+.failure-row {
+  margin-bottom: 8px;
+}
+
+.failure-row-label {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--fog);
+  margin-bottom: 3px;
+}
+
+.failure-row-text {
+  font-size: 12px;
+  color: var(--fog);
+  line-height: 1.5;
+}
+
+.symptom { border-left: 2px solid rgba(184,115,51,0.4); padding-left: 10px; }
+.fix { border-left: 2px solid rgba(122,184,122,0.4); padding-left: 10px; }
+
+/* ── CASE STUDY ── */
+.case-study {
+  margin-bottom: 80px;
+}
+
+.case-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 24px 0;
+}
+
+.case-table th {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--fog);
+  text-align: left;
+  padding: 10px 14px;
+  border-bottom: 1px solid rgba(232,228,220,0.1);
+  background: var(--dark-surface);
+}
+
+.case-table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid rgba(232,228,220,0.05);
+  font-size: 12px;
+  color: var(--fog);
+  vertical-align: top;
+  line-height: 1.5;
+}
+
+.case-table td:first-child {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--copper);
+  white-space: nowrap;
+}
+
+.case-table tr:hover td { background: rgba(232,228,220,0.02); }
+
+.drift-item {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-bottom: 10px;
+  font-size: 12px;
+  color: var(--fog);
+  line-height: 1.55;
+}
+
+.drift-item:last-child { margin-bottom: 0; }
+
+/* ── GLOSSARY ── */
+.glossary-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 80px;
+}
+
+.glossary-item {
+  background: var(--dark-lift);
+  border: 1px solid rgba(232,228,220,0.07);
+  border-radius: 4px;
+  padding: 16px 18px;
+}
+
+.glossary-term {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--copper);
+  margin-bottom: 6px;
+  letter-spacing: .04em;
+}
+
+.glossary-def {
+  font-size: 12px;
+  color: var(--fog);
+  line-height: 1.6;
+}
+
+/* ── FOOTER ── */
+.doc-footer {
+  border-top: 1px solid var(--copper-line);
+  padding-top: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: gap;
+}
+
+.footer-author {
+  font-family: var(--serif);
+  font-size: 18px;
+  color: var(--cream);
+  font-style: italic;
+}
+
+.footer-meta {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--fog);
+  text-align: right;
+  line-height: 1.8;
+}
+
+@media (max-width: 640px) {
+  .overview-grid { grid-template-columns: 1fr; }
+  .failure-grid { grid-template-columns: 1fr; }
+  .glossary-grid { grid-template-columns: 1fr; }
+  .post-gate-body { grid-template-columns: 1fr; }
+  .phase-col:first-child,
+  .phase-col:last-child { border-radius: 4px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- MASTHEAD -->
+  <div class="masthead">
+    <div class="masthead-eyebrow">JR Operator · Design Workflow · v1.0</div>
+    <h1 class="masthead-title">The 11-Step Framework<br>for Brand-to-Product<br>Hospitality Projects</h1>
+    <p class="masthead-sub">Three phases. Eleven steps. Five mandatory post gates. Each step gates the next. Drift is detectable because every deliverable traces back to a step — or it gets cut.</p>
+    <div class="masthead-meta">
+      <div class="meta-item"><span>Author</span>Julissa Roa</div>
+      <div class="meta-item"><span>Status</span>Framework v1.0</div>
+      <div class="meta-item"><span>Date</span>June 2026</div>
+      <div class="meta-item"><span>Use</span>Every new hospitality project</div>
+    </div>
+  </div>
+
+  <!-- WHY THIS EXISTS -->
+  <div class="why-block">
+    <div class="why-block-label">00 · Why This Framework Exists</div>
+    <p>Most design work drifts. Not because the designer is undisciplined — but because creative work has a natural pull toward execution before the strategic frame is set. You see a moodboard reference and want to start. You read a brief and want to open Figma. You have AI tools and want to generate.</p>
+    <p>The drift looks like progress. Until you realize you've built 6 surfaces that don't tell the same story.</p>
+    <p><strong>This framework exists for one reason: to make drift detectable.</strong> If you can't trace a deliverable back to a step in this workflow, you don't have a project — you have a pile of artifacts.</p>
+  </div>
+
+  <!-- OVERVIEW -->
+  <div class="overview">
+    <div class="section-label">01 · The Workflow at a Glance</div>
+    <div class="overview-grid">
+      <div class="phase-col phase-a">
+        <div class="phase-header">Phase A · Define ← strategy + foundation</div>
+        <ul class="step-list">
+          <li class="step-item"><span class="step-num">01</span> Concept</li>
+          <li class="step-item"><span class="step-num">02</span> Research + Moodboard</li>
+          <li class="step-item"><span class="step-num">03</span> Strategic Brief</li>
+          <li class="step-item"><span class="step-num">04</span> Brand Visual System</li>
+          <li>
+            <div class="post-gate">
+              <span class="post-gate-icon">📣</span>
+              <span class="post-gate-text">POST 04.5 — Brand direction reveal<br>Contra + Threads</span>
+            </div>
+          </li>
+        </ul>
+      </div>
+      <div class="phase-col phase-b">
+        <div class="phase-header">Phase B · Plan ← surfaces + slot inventory</div>
+        <ul class="step-list">
+          <li class="step-item"><span class="step-num">05</span> Deliverable Surfaces</li>
+          <li class="step-item"><span class="step-num">06</span> Wireframes / Prototypes</li>
+          <li>
+            <div class="post-gate">
+              <span class="post-gate-icon">📣</span>
+              <span class="post-gate-text">POST 06.5 — Surfaces card<br>Contra + Threads</span>
+            </div>
+          </li>
+          <li class="step-item"><span class="step-num">07</span> Asset Map</li>
+          <li class="step-item"><span class="step-num">08</span> AI Test Generation</li>
+          <li>
+            <div class="post-gate">
+              <span class="post-gate-icon">📣</span>
+              <span class="post-gate-text">POST 08.5 — Taste test<br>Contra + Threads</span>
+            </div>
+          </li>
+        </ul>
+      </div>
+      <div class="phase-col phase-c">
+        <div class="phase-header">Phase C · Ship ← build + release + share</div>
+        <ul class="step-list">
+          <li class="step-item"><span class="step-num">09</span> Deliverables Build</li>
+          <li>
+            <div class="post-gate">
+              <span class="post-gate-icon">📣</span>
+              <span class="post-gate-text">POST 09.5 — Prototype A vs B<br>Contra + Threads + LinkedIn</span>
+            </div>
+          </li>
+          <li class="step-item"><span class="step-num">10</span> Deploy</li>
+          <li class="step-item"><span class="step-num">11</span> Post / Submit</li>
+          <li>
+            <div class="post-gate">
+              <span class="post-gate-icon">📣</span>
+              <span class="post-gate-text">POST 11 — Ship post<br>ALL CHANNELS</span>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- PHASE A -->
+  <div class="phase-section">
+    <div class="section-label">02 · Phase A · Define</div>
+    <h2 class="phase-title">Define</h2>
+    <p class="phase-subtitle">The why and the what. No execution until this phase is complete.</p>
+
+    <div class="step-card">
+      <div class="step-card-header">
+        <span class="step-badge">Step 01</span>
+        <span class="step-title">Concept</span>
+      </div>
+      <div class="step-body">
+        <p>The seed. One sentence that names what this is.</p>
+        <p>Format: <em>[Type of thing] for [audience] that [unique value proposition].</em></p>
+        <p>Example: "A volcanic hospitality sanctuary for travelers who want to reconnect with slower rhythms."</p>
+        <p><strong>Test:</strong> If you can't say it in one sentence without "and also..." you don't have a concept yet. You have a list.</p>
+      </div>
+    </div>
+
+    <div class="step-card">
+      <div class="step-card-header">
+        <span class="step-badge">Step 02</span>
+        <span class="step-title">Research + Moodboard</span>
+      </div>
+      <div class="step-body">
+        <p>Inputs: 3–5 reference brands · competitor scan · atmosphere references.</p>
+        <p><strong>Discipline matters more than volume.</strong> A Pinterest board with 200 pins is not a moodboard — it's avoidance. Pick 3–5 strong references and commit.</p>
+        <p>Output: A curated set of brands and aesthetic anchors named explicitly (e.g., "Aman for restraint, Casa TO for atmosphere"). <strong>These names go IN the AI prompts later</strong> — they're the most powerful style transfer tool available.</p>
+      </div>
+    </div>
+
+    <div class="step-card">
+      <div class="step-card-header">
+        <span class="step-badge">Step 03</span>
+        <span class="step-title">Strategic Brief</span>
+      </div>
+      <div class="step-body">
+        <p>The document that contains:</p>
+        <ul class="output-list">
+          <li class="output-item">Audience — who specifically is this for</li>
+          <li class="output-item">Why — what problem does this solve in their life</li>
+          <li class="output-item">Philosophy — the worldview the brand operates from</li>
+          <li class="output-item">Positioning — the category claim</li>
+          <li class="output-item">Creative Direction — one line that drives every decision</li>
+        </ul>
+        <p><strong>This is the single most important artifact in the project.</strong> Every later step references it. When a decision is unclear, return here.</p>
+        <p>Format: Markdown. Lives in repo as <em>[project-name]-strategic-brief.md</em></p>
+      </div>
+    </div>
+
+    <div class="step-card">
+      <div class="step-card-header">
+        <span class="step-badge">Step 04</span>
+        <span class="step-title">Brand Visual System</span>
+      </div>
+      <div class="step-body">
+        <p>Palette · Typography · Voice · Tokens. The three-file deliverable standard.</p>
+        <ul class="output-list">
+          <li class="output-item"><em>tokens.json</em> — machine-readable, Tokens Studio compatible</li>
+          <li class="output-item"><em>brand-system.html</em> — visual presentation of the system</li>
+          <li class="output-item"><em>brand.md</em> — machine-readable brand spec for AI</li>
+        </ul>
+        <p>Iterate as you learn the brand. The visual system often evolves through doing — that's healthy. Lock when the strategic brief feels embodied in the visuals.</p>
+      </div>
+    </div>
+
+    <!-- POST GATE 04.5 -->
+    <div class="post-gate-card">
+      <div class="post-gate-header">
+        <span class="post-badge">POST 04.5</span>
+        <span class="post-gate-title">Brand direction reveal</span>
+      </div>
+      <div class="post-gate-body">
+        <div>
+          <div class="post-detail-label">Format</div>
+          <div class="post-detail-value">Color palette card + 1-line brand direction statement. What the brand IS and what it is not.</div>
+        </div>
+        <div>
+          <div class="post-detail-label">Channels</div>
+          <div class="channel-pills">
+            <span class="channel-pill pill-contra">Contra</span>
+            <span class="channel-pill pill-threads">Threads</span>
+          </div>
+        </div>
+        <div>
+          <div class="post-detail-label">Why here</div>
+          <div class="post-detail-value">Brand is locked. Visual direction is real. Community gets to see the world being built from the beginning.</div>
+        </div>
+        <div>
+          <div class="post-detail-label">Caption formula</div>
+          <div class="post-detail-value">"Building [project]. The direction: [one line from brief]. What it is not: [one contrast]."</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="phase-gate-block">
+      <div class="phase-gate-label">Phase A Gate</div>
+      <ul class="gate-questions">
+        <li class="gate-q">Can I state the concept in one sentence?</li>
+        <li class="gate-q">Is the strategic brief ratified — not draft?</li>
+        <li class="gate-q">Could a stranger understand the brand from these four artifacts alone?</li>
+        <li class="gate-q">Has POST 04.5 been published?</li>
+      </ul>
+      <div class="gate-fail">If any answer is "no" — do not advance. Return to the failing step.</div>
+    </div>
+  </div>
+
+  <!-- PHASE B -->
+  <div class="phase-section">
+    <div class="section-label">03 · Phase B · Plan</div>
+    <h2 class="phase-title">Plan</h2>
+    <p class="phase-subtitle">The where and the slots. No generation or building until this phase is complete.</p>
+
+    <div class="step-card">
+      <div class="step-card-header">
+        <span class="step-badge">Step 05</span>
+        <span class="step-title">Deliverable Surfaces</span>
+      </div>
+      <div class="step-body">
+        <p>List every surface you'll ship. Be specific.</p>
+        <p>Typical hospitality surfaces: Brand book · Marketing website · Booking/reservation flow · Guest portal · Social media · Email touchpoints · Print collateral · Motion/video assets</p>
+        <p><strong>Cut ruthlessly.</strong> Each surface added doubles the asset map and triples the polish time. A 4-surface ambitious project beats a 10-surface drifty project.</p>
+      </div>
+    </div>
+
+    <div class="step-card">
+      <div class="step-card-header">
+        <span class="step-badge">Step 06</span>
+        <span class="step-title">Wireframes / Prototypes</span>
+      </div>
+      <div class="step-body">
+        <p>Lo-fi structure per surface. Boxes and labels. Speed over fidelity at this step.</p>
+        <p>This is the step most designers skip — and the one that prevents the most rework. Wireframes determine what assets you need. Without wireframes, the asset map is hypothetical.</p>
+        <p>Tools: paper, iPad, or Figma. Doesn't matter.</p>
+      </div>
+    </div>
+
+    <!-- POST GATE 06.5 -->
+    <div class="post-gate-card">
+      <div class="post-gate-header">
+        <span class="post-badge">POST 06.5</span>
+        <span class="post-gate-title">Surfaces card — "what ships"</span>
+      </div>
+      <div class="post-gate-body">
+        <div>
+          <div class="post-detail-label">Format</div>
+          <div class="post-detail-value">Designed card listing the surfaces you're shipping and why each one was chosen. Shows strategic restraint.</div>
+        </div>
+        <div>
+          <div class="post-detail-label">Channels</div>
+          <div class="channel-pills">
+            <span class="channel-pill pill-contra">Contra</span>
+            <span class="channel-pill pill-threads">Threads</span>
+          </div>
+        </div>
+        <div>
+          <div class="post-detail-label">Why here</div>
+          <div class="post-detail-value">Shows decision-making, not just output. "We're building 4 surfaces, not 10" is a differentiating signal.</div>
+        </div>
+        <div>
+          <div class="post-detail-label">Caption formula</div>
+          <div class="post-detail-value">"[Project] ships [N] surfaces. Here's what and why: [list]. What we cut and why: [1-2 items]."</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-card">
+      <div class="step-card-header">
+        <span class="step-badge">Step 07</span>
+        <span class="step-title">Asset Map</span>
+      </div>
+      <div class="step-body">
+        <p>Every image, video, audio, and media slot mapped to a surface.</p>
+        <p>Format: table or markdown with columns: <em>Slot ID · Surface · Type · Brief · Source · Reuses</em></p>
+        <p><strong>Generate against slots, not against ideas.</strong> This is the single rule that saves 85% of AI generation budget.</p>
+      </div>
+    </div>
+
+    <div class="step-card">
+      <div class="step-card-header">
+        <span class="step-badge">Step 08</span>
+        <span class="step-title">AI Test Generation</span>
+      </div>
+      <div class="step-body">
+        <p>3–5 prompts to validate that the visual direction renders correctly in AI.</p>
+        <p><strong>Goal: NOT to produce final assets.</strong> Goal: to confirm "yes, the direction is generating correctly" before committing budget to the production set.</p>
+        <p>If the test fails: add specific brand references to prompts (e.g., Aman, Casa TO) · use image references · adjust the strategic brief if the direction itself is mis-specified.</p>
+      </div>
+    </div>
+
+    <!-- POST GATE 08.5 -->
+    <div class="post-gate-card">
+      <div class="post-gate-header">
+        <span class="post-badge">POST 08.5</span>
+        <span class="post-gate-title">Taste test — 2 AI directions</span>
+      </div>
+      <div class="post-gate-body">
+        <div>
+          <div class="post-detail-label">Format</div>
+          <div class="post-detail-value">2–3 AI outputs. One question: "Which direction feels more [brand name]?" Community picks. You decide.</div>
+        </div>
+        <div>
+          <div class="post-detail-label">Channels</div>
+          <div class="channel-pills">
+            <span class="channel-pill pill-contra">Contra</span>
+            <span class="channel-pill pill-threads">Threads</span>
+          </div>
+        </div>
+        <div>
+          <div class="post-detail-label">Why here</div>
+          <div class="post-detail-value">Highest engagement gate. Community feels invested. Contra discovery score increases. Real feedback before production commitment.</div>
+        </div>
+        <div>
+          <div class="post-detail-label">Caption formula</div>
+          <div class="post-detail-value">"Testing direction for [project]. Direction A: [mood]. Direction B: [mood]. Which one do you feel?"</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="phase-gate-block">
+      <div class="phase-gate-label">Phase B Gate</div>
+      <ul class="gate-questions">
+        <li class="gate-q">Is every deliverable surface listed and bounded?</li>
+        <li class="gate-q">Does every surface have a wireframe?</li>
+        <li class="gate-q">Does the asset map account for every visual slot?</li>
+        <li class="gate-q">Has AI test generation confirmed the direction renders?</li>
+        <li class="gate-q">Have POST 06.5 and POST 08.5 been published?</li>
+      </ul>
+      <div class="gate-fail">If any answer is "no" — return to step 06.</div>
+    </div>
+  </div>
+
+  <!-- PHASE C -->
+  <div class="phase-section">
+    <div class="section-label">04 · Phase C · Ship</div>
+    <h2 class="phase-title">Ship</h2>
+    <p class="phase-subtitle">The build and the share. Phase A and B are your defense against drift.</p>
+
+    <div class="step-card">
+      <div class="step-card-header">
+        <span class="step-badge">Step 09</span>
+        <span class="step-title">Deliverables Build</span>
+      </div>
+      <div class="step-body">
+        <p>Frames · code · components · copy · motion.</p>
+        <p><strong>Production AI generation happens HERE</strong>, not in Phase B. Generate assets targeted to specific slots from the asset map. As frames/components are built, drop real assets in their slots just-in-time.</p>
+        <p>Working order: build hi-fi designs surface by surface, with assets generated as needed. First pass on ALL surfaces before second-pass polish on any.</p>
+      </div>
+    </div>
+
+    <!-- POST GATE 09.5 -->
+    <div class="post-gate-card">
+      <div class="post-gate-header">
+        <span class="post-badge">POST 09.5</span>
+        <span class="post-gate-title">Prototype A vs B — live interactive taste test</span>
+      </div>
+      <div class="post-gate-body">
+        <div>
+          <div class="post-detail-label">Format</div>
+          <div class="post-detail-value">Two live prototype URLs or screen recordings. Mode A vs Mode B. Built with Figma Make, Lovable, or Google Stitch. Ask: "Which direction feels right?"</div>
+        </div>
+        <div>
+          <div class="post-detail-label">Channels</div>
+          <div class="channel-pills">
+            <span class="channel-pill pill-contra">Contra</span>
+            <span class="channel-pill pill-threads">Threads</span>
+            <span class="channel-pill pill-linkedin">LinkedIn</span>
+          </div>
+        </div>
+        <div>
+          <div class="post-detail-label">Why here</div>
+          <div class="post-detail-value">Proves AI prototyping capability publicly. Two versions = inherent engagement. Feedback before final build commitment. LinkedIn appropriate because live URLs demonstrate technical depth.</div>
+        </div>
+        <div>
+          <div class="post-detail-label">Examples</div>
+          <div class="post-detail-value">Estancia: Register 1 (warm/volcanic) vs Register 2 (dark/obsidian). Extra Celestial: Cobalt vs Iridescent. StayPilot: Light portal vs Dark portal.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-card">
+      <div class="step-card-header">
+        <span class="step-badge">Step 10</span>
+        <span class="step-title">Deploy</span>
+      </div>
+      <div class="step-body">
+        <p>Push to staging, then production. Get URLs live. Test on multiple devices.</p>
+        <p><strong>Each deploy is a chance to capture screen recordings for Build-in-Public content.</strong> Don't skip the recording. The deploy moment — watching the URL go live — is one of the most compelling 10-second clips you can capture.</p>
+      </div>
+    </div>
+
+    <div class="step-card">
+      <div class="step-card-header">
+        <span class="step-badge">Step 11</span>
+        <span class="step-title">Post / Submit</span>
+      </div>
+      <div class="step-body">
+        <p>The work doesn't exist until you share it.</p>
+        <p><strong>Lead with the strategic frame</strong> (from step 03), not the deliverable. The strategic frame is what makes the work memorable. "I built a website" is forgettable. "I solved [the problem from the brief]" is not.</p>
+      </div>
+    </div>
+
+    <!-- POST GATE 11 -->
+    <div class="post-gate-card">
+      <div class="post-gate-header">
+        <span class="post-badge">POST 11</span>
+        <span class="post-gate-title">Ship post — full story, all channels</span>
+      </div>
+      <div class="post-gate-body">
+        <div>
+          <div class="post-detail-label">Format</div>
+          <div class="post-detail-value">Reel or motion clip + live URL + the strategic frame from Step 03. Show the problem, the process, the result. Screen recording of the live site performing.</div>
+        </div>
+        <div>
+          <div class="post-detail-label">Channels</div>
+          <div class="channel-pills">
+            <span class="channel-pill pill-all">ALL CHANNELS</span>
+          </div>
+          <div style="margin-top:6px;" class="channel-pills">
+            <span class="channel-pill pill-contra">Contra</span>
+            <span class="channel-pill pill-threads">Threads</span>
+            <span class="channel-pill pill-linkedin">LinkedIn</span>
+            <span class="channel-pill pill-instagram">Instagram</span>
+          </div>
+        </div>
+        <div>
+          <div class="post-detail-label">Why here</div>
+          <div class="post-detail-value">This is the biggest post of the sprint. The work is live. The story is complete. Lead with the strategic frame, not the deliverable list.</div>
+        </div>
+        <div>
+          <div class="post-detail-label">Caption formula</div>
+          <div class="post-detail-value">"[The problem]. [How you approached it]. [What you built]. [The result]: [URL]."</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FAILURE MODES -->
+  <div class="section-label">05 · Failure Modes</div>
+  <div class="failure-grid" style="margin-top:24px;">
+    <div class="failure-card">
+      <div class="failure-num">Failure 01</div>
+      <div class="failure-name">Generate before slot</div>
+      <div class="failure-row">
+        <div class="failure-row-label">Symptom</div>
+        <div class="failure-row-text symptom">Generating AI images without knowing where they'll go.</div>
+      </div>
+      <div class="failure-row">
+        <div class="failure-row-label">Fix</div>
+        <div class="failure-row-text fix">Return to step 07. Build the asset map first.</div>
+      </div>
+    </div>
+    <div class="failure-card">
+      <div class="failure-num">Failure 02</div>
+      <div class="failure-name">Add deliverable mid-project</div>
+      <div class="failure-row">
+        <div class="failure-row-label">Symptom</div>
+        <div class="failure-row-text symptom">Suddenly building a second site after the first is half-done.</div>
+      </div>
+      <div class="failure-row">
+        <div class="failure-row-label">Fix</div>
+        <div class="failure-row-text fix">Return to step 05. Does the new surface serve the brief? If no, cut. If yes, add formally and update asset map.</div>
+      </div>
+    </div>
+    <div class="failure-card">
+      <div class="failure-num">Failure 03</div>
+      <div class="failure-name">Brief drift</div>
+      <div class="failure-row">
+        <div class="failure-row-label">Symptom</div>
+        <div class="failure-row-text symptom">Halfway through, the brand feels like something other than what the brief says.</div>
+      </div>
+      <div class="failure-row">
+        <div class="failure-row-label">Fix</div>
+        <div class="failure-row-text fix">Update step 03 to match where the work is going. THEN re-verify steps 04–08.</div>
+      </div>
+    </div>
+    <div class="failure-card">
+      <div class="failure-num">Failure 04</div>
+      <div class="failure-name">Polish drift</div>
+      <div class="failure-row">
+        <div class="failure-row-label">Symptom</div>
+        <div class="failure-row-text symptom">Spending 6 hours perfecting one frame while 4 frames sit untouched.</div>
+      </div>
+      <div class="failure-row">
+        <div class="failure-row-label">Fix</div>
+        <div class="failure-row-text fix">Time-box Phase C surface by surface. First pass on ALL surfaces before second-pass polish on any.</div>
+      </div>
+    </div>
+    <div class="failure-card">
+      <div class="failure-num">Failure 05</div>
+      <div class="failure-name">Surface inflation</div>
+      <div class="failure-row">
+        <div class="failure-row-label">Symptom</div>
+        <div class="failure-row-text symptom">"And I should also make X, and a Y, and..."</div>
+      </div>
+      <div class="failure-row">
+        <div class="failure-row-label">Fix</div>
+        <div class="failure-row-text fix">Trace the new surface back through phases A and B. If it doesn't connect, cut.</div>
+      </div>
+    </div>
+    <div class="failure-card">
+      <div class="failure-num">Failure 06</div>
+      <div class="failure-name">Skip the post gate</div>
+      <div class="failure-row">
+        <div class="failure-row-label">Symptom</div>
+        <div class="failure-row-text symptom">"I'll post when the project is finished." Project never finishes to your standard.</div>
+      </div>
+      <div class="failure-row">
+        <div class="failure-row-label">Fix</div>
+        <div class="failure-row-text fix">Post gates are mandatory. The work doesn't advance to the next step until the post is published.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CASE STUDY -->
+  <div class="case-study">
+    <div class="section-label" style="margin-top:80px;">06 · Case Study · Estancia Cafetera</div>
+    <p style="font-size:13px;color:var(--fog);margin:16px 0 24px;">How this framework mapped to the Config Makeathon work (14-day sprint):</p>
+
+    <table class="case-table">
+      <thead>
+        <tr><th>Step</th><th>Estancia Artifact</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>01 · Concept</td><td>Boutique hospitality + coffee experience in Tepoztlán for travelers who want slower rhythms</td></tr>
+        <tr><td>02 · Research</td><td>Aman · Casona Sforza · Hotel 23 · Casa TO references + 14 real trip photos from Tepoztlán visit</td></tr>
+        <tr><td>03 · Strategic Brief</td><td><em>volcanic-hospitality-system.md</em> — "Coffee is not the product. Presence is the product."</td></tr>
+        <tr><td>04 · Brand Visual System</td><td><em>brand-system-v4.html</em> + <em>estancia-cafetera.json</em> + <em>estancia-cafetera.md</em> · Two visual registers locked</td></tr>
+        <tr><td>POST 04.5</td><td>Color palette card — obsidian/ash/copper — posted to Contra + Threads</td></tr>
+        <tr><td>05 · Deliverable Surfaces</td><td>Figma Make site + Instagram grid + Guest Portal welcome frame + Weave motion hero</td></tr>
+        <tr><td>06 · Wireframes</td><td>Lo-fi sketches for 5 Figma Make frames (Day 1–2)</td></tr>
+        <tr><td>POST 06.5</td><td>"Estancia ships 4 surfaces" card — posted to Contra + Threads</td></tr>
+        <tr><td>07 · Asset Map</td><td><em>asset-map.md</em> — every image slot mapped before generation begins</td></tr>
+        <tr><td>08 · AI Test Generation</td><td>3-prompt test set · ~12 Midjourney outputs · direction confirmed (Day 1–2)</td></tr>
+        <tr><td>POST 08.5</td><td>Taste test — Volcanic warm vs Dark atmospheric — posted to Contra + Threads</td></tr>
+        <tr><td>09 · Build</td><td>Figma Foundations → Frames → Figma Make → Portal Welcome (Day 3–8)</td></tr>
+        <tr><td>POST 09.5</td><td>Register 1 vs Register 2 prototype — two live Figma Make URLs — Contra + Threads + LinkedIn</td></tr>
+        <tr><td>10 · Deploy</td><td>Vercel + Figma Make publish (Day 7) — screen recording captured</td></tr>
+        <tr><td>11 · Ship Post</td><td>Reel + live URL + strategic frame — ALL channels (Day 10)</td></tr>
+      </tbody>
+    </table>
+
+    <div style="margin-top:24px;">
+      <div class="failure-row-label" style="margin-bottom:12px;">Drift caught and corrected mid-project</div>
+      <div class="drift-item">
+        <span style="color:#B87A7A;flex-shrink:0;">❌→✅</span>
+        Original plan: generate 40-prompt visual library before defining slots. Caught at step 07/08, corrected to 3-prompt test set + targeted Day 4–5 generation. Credit savings: ~85%.
+      </div>
+      <div class="drift-item">
+        <span style="color:#B87A7A;flex-shrink:0;">❌→✅</span>
+        Added Framer comparison site without strategic justification. Cut at step 05 audit. Saved ~6 hours.
+      </div>
+      <div class="drift-item">
+        <span style="color:#B87A7A;flex-shrink:0;">❌→✅</span>
+        Guest Portal scope crept to 4 React screens. Reduced to 1 Figma welcome frame at step 05. Saved ~8 hours, became cleaner case study evidence.
+      </div>
+    </div>
+  </div>
+
+  <!-- GLOSSARY -->
+  <div class="section-label">07 · Glossary</div>
+  <div class="glossary-grid" style="margin-top:24px;">
+    <div class="glossary-item">
+      <div class="glossary-term">Phase Gate</div>
+      <div class="glossary-def">A checkpoint between phases. Audit questions must all answer "yes" before advancing.</div>
+    </div>
+    <div class="glossary-item">
+      <div class="glossary-term">Post Gate</div>
+      <div class="glossary-def">A mandatory post at a specific step. The work does not advance until published. 5 gates per project.</div>
+    </div>
+    <div class="glossary-item">
+      <div class="glossary-term">Drift</div>
+      <div class="glossary-def">Adding deliverables or work without tracing through Phase A and B. The most common project failure mode.</div>
+    </div>
+    <div class="glossary-item">
+      <div class="glossary-term">Slot</div>
+      <div class="glossary-def">A specific placement target for an asset within a surface (e.g., "Hero image, Frame 01 of Figma Make site").</div>
+    </div>
+    <div class="glossary-item">
+      <div class="glossary-term">Asset Map</div>
+      <div class="glossary-def">The inventory of every visual slot across every surface, used to plan targeted generation.</div>
+    </div>
+    <div class="glossary-item">
+      <div class="glossary-term">Strategic Frame</div>
+      <div class="glossary-def">The one-line creative direction from step 03 that every deliverable answers against.</div>
+    </div>
+    <div class="glossary-item">
+      <div class="glossary-term">Three-File Deliverable</div>
+      <div class="glossary-def">brand-system.html + tokens.json + brand.md — the standard output for every brand project.</div>
+    </div>
+    <div class="glossary-item">
+      <div class="glossary-term">Taste Test</div>
+      <div class="glossary-def">POST 08.5 and 09.5 format. Two directions shown publicly. Community feedback before production commitment.</div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="doc-footer">
+    <div class="footer-author">Julissa Roa</div>
+    <div class="footer-meta">
+      Hospitality Brand & Experience Designer · AI-Native Operator<br>
+      Framework v1.0 · June 2026 · Set in stone for 4–6 months
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
